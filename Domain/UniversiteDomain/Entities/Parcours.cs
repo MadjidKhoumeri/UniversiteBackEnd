@@ -1,5 +1,4 @@
-
-namespace UniversiteDomain.Entities;
+﻿namespace UniversiteDomain.Entities;
 
 public class Parcours
 {
@@ -9,14 +8,14 @@ public class Parcours
 
     public int AnneeFormation { get; set; } = 1;
 
-    // OneToMany : un parcours contient plusieurs étudiants
-    // Initialisation d'une liste vide lorsqu'aucun étudiant
-    // n'est inscrit dans le parcours.
+    // OneToMany : un parcours contient plusieurs etudiants
     public List<Etudiant>? Inscrits { get; set; } = new();
+
+    // ManyToMany : un parcours contient plusieurs UEs
+    public List<Ue>? UesEnseignees { get; set; } = new();
 
     public override string ToString()
     {
-        return "ID " + Id + " : " + NomParcours
-               + " - Master " + AnneeFormation;
+        return "ID " + Id + " : " + NomParcours + " - Master " + AnneeFormation;
     }
 }
