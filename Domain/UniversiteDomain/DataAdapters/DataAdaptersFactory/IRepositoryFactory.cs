@@ -8,6 +8,8 @@ public interface IRepositoryFactory
 
     IUeRepository UeRepository();
 
+    INoteRepository NoteRepository();
+
     // Methodes de gestion de la datasource
     Task EnsureDeletedAsync();
 
