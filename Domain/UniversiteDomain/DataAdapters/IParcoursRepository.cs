@@ -1,15 +1,14 @@
-
-using UniversiteDomain.Entities;
+﻿using UniversiteDomain.Entities;
 
 namespace UniversiteDomain.DataAdapters;
 
 public interface IParcoursRepository : IRepository<Parcours>
 {
-    // Ajouter un étudiant dans un parcours
-    Task<Parcours> AddEtudiantAsync(
-        long idParcours, long idEtudiant);
+    Task<Parcours> AddEtudiantAsync(Parcours parcours, Etudiant etudiant);
 
-    // Ajouter plusieurs étudiants dans un parcours
-    Task<Parcours> AddEtudiantAsync(
-        long idParcours, long[] idEtudiants);
+    Task<Parcours> AddEtudiantAsync(long idParcours, long idEtudiant);
+
+    Task<Parcours> AddEtudiantAsync(Parcours? parcours, List<Etudiant> etudiants);
+
+    Task<Parcours> AddEtudiantAsync(long idParcours, long[] idEtudiants);
 }

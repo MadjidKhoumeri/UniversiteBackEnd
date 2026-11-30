@@ -1,10 +1,10 @@
-
-using NUnit.Framework;
+﻿using NUnit.Framework;
 using System.Linq.Expressions;
 using Moq;
 using UniversiteDomain.DataAdapters;
 using UniversiteDomain.Entities;
 using UniversiteDomain.UseCases.ParcoursUseCases.Create;
+using UniversiteDomain.UseCases.ParcoursUseCases.EtudiantDansParcours;
 
 namespace UniversiteDomainUnitTests;
 
@@ -57,5 +57,91 @@ public class ParcoursUnitTest
 
         Assert.That(parcoursTeste.AnneeFormation,
             Is.EqualTo(parcoursCree.AnneeFormation));
+    }
+
+    [Test]
+    public async Task AddEtudiantDansParcoursUseCase()
+    {
+        long idEtudiant = 1;
+        long idParcours = 3;
+
+        Etudiant etudiant = new Etudiant
+        {
+            Id = 1,
+            NumEtud = "1",
+            Nom = "nom1",
+            Prenom = "prenom1",
+            Email = "1"
+        };
+
+        Parcours parcours = new Parcours
+        {
+            Id = 3,
+            NomParcours = "Ue 3",
+            AnneeFormation = 1
+        };
+
+        // Initialisation des fausses datasources
+        var mockEtudiant = new Mock<IEtudiantRepository>();
+        var mockParcours = new Mock<IParcoursRepository>();
+
+        List<Etudiant> etudiants = new List<Etudiant>();
+        etudiants.Add(etudiant);
+
+        mockEtudiant
+            .Setup(repo => repo.FindByConditionAsync(
+                It.IsAny<Expression<Func<Etudiant, bool>>>()))
+            .ReturnsAsync(
+                (Expression<Func<Etudiant, bool>> condition) =>
+                    etudiants.Where(condition.Compile()).ToList());
+
+        List<Parcours> parcourses = new List<Parcours>();
+        parcourses.Add(parcours);
+
+        Parcours parcoursFinal = new Parcours
+        {
+            Id = 3,
+            NomParcours = "Ue 3",
+            AnneeFormation = 1,
+            Inscrits = new List<Etudiant> { etudiant }
+        };
+
+        mockParcours
+            .Setup(repo => repo.FindByConditionAsync(
+                It.IsAny<Expression<Func<Parcours, bool>>>()))
+            .ReturnsAsync(
+                (Expression<Func<Parcours, bool>> condition) =>
+                    parcourses.Where(condition.Compile()).ToList());
+
+        mockParcours
+            .Setup(repo => repo.AddEtudiantAsync(
+                idParcours, idEtudiant))
+            .ReturnsAsync(parcoursFinal);
+
+        // Creation du use case avec les mocks
+        AddEtudiantDansParcoursUseCase useCase =
+            new AddEtudiantDansParcoursUseCase(
+                mockEtudiant.Object,
+                mockParcours.Object);
+
+        // Appel du use case
+        var parcoursTest =
+            await useCase.ExecuteAsync(idParcours, idEtudiant);
+
+        // Verification du resultat
+        Assert.That(parcoursTest.Id,
+            Is.EqualTo(parcoursFinal.Id));
+
+        Assert.That(parcoursTest.Inscrits, Is.Not.Null);
+
+        Assert.That(parcoursTest.Inscrits!.Count,
+            Is.EqualTo(1));
+
+        Assert.That(parcoursTest.Inscrits[0].Id,
+            Is.EqualTo(idEtudiant));
+
+        mockParcours.Verify(
+            repo => repo.AddEtudiantAsync(idParcours, idEtudiant),
+            Times.Once);
     }
 }
