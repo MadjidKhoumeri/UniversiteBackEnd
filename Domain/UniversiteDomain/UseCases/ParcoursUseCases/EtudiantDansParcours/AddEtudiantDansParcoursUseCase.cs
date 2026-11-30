@@ -1,5 +1,4 @@
-
-using UniversiteDomain.DataAdapters;
+﻿using UniversiteDomain.DataAdapters.DataAdaptersFactory;
 using UniversiteDomain.Entities;
 using UniversiteDomain.Exceptions.EtudiantExceptions;
 using UniversiteDomain.Exceptions.ParcoursExceptions;
@@ -7,10 +6,9 @@ using UniversiteDomain.Exceptions.ParcoursExceptions;
 namespace UniversiteDomain.UseCases.ParcoursUseCases.EtudiantDansParcours;
 
 public class AddEtudiantDansParcoursUseCase(
-    IEtudiantRepository etudiantRepository,
-    IParcoursRepository parcoursRepository)
+    IRepositoryFactory repositoryFactory)
 {
-    // Rajout d'un étudiant dans un parcours
+    // Rajout d'un etudiant dans un parcours
     public async Task<Parcours> ExecuteAsync(
         Parcours parcours, Etudiant etudiant)
     {
@@ -25,11 +23,11 @@ public class AddEtudiantDansParcoursUseCase(
     {
         await CheckBusinessRules(idParcours, idEtudiant);
 
-        return await parcoursRepository.AddEtudiantAsync(
-            idParcours, idEtudiant);
+        return await repositoryFactory.ParcoursRepository()
+            .AddEtudiantAsync(idParcours, idEtudiant);
     }
 
-    // Rajout de plusieurs étudiants dans un parcours
+    // Rajout de plusieurs etudiants dans un parcours
     public async Task<Parcours> ExecuteAsync(
         Parcours parcours, List<Etudiant> etudiants)
     {
@@ -47,31 +45,34 @@ public class AddEtudiantDansParcoursUseCase(
     {
         ArgumentNullException.ThrowIfNull(idEtudiants);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(idParcours);
+        ArgumentNullException.ThrowIfNull(repositoryFactory);
+        ArgumentNullException.ThrowIfNull(repositoryFactory.ParcoursRepository());
 
         foreach (var id in idEtudiants)
         {
             await CheckBusinessRules(idParcours, id);
         }
 
-        return await parcoursRepository.AddEtudiantAsync(
-            idParcours, idEtudiants);
+        return await repositoryFactory.ParcoursRepository()
+            .AddEtudiantAsync(idParcours, idEtudiants);
     }
 
     private async Task CheckBusinessRules(
         long idParcours, long idEtudiant)
     {
-        // Vérification des paramètres
+        // Verification des parametres
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(idParcours);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(idEtudiant);
 
-        // Vérification des repositories
-        ArgumentNullException.ThrowIfNull(etudiantRepository);
-        ArgumentNullException.ThrowIfNull(parcoursRepository);
+        // Verification de la factory et des repositories
+        ArgumentNullException.ThrowIfNull(repositoryFactory);
+        ArgumentNullException.ThrowIfNull(repositoryFactory.EtudiantRepository());
+        ArgumentNullException.ThrowIfNull(repositoryFactory.ParcoursRepository());
 
-        // On recherche l'étudiant
+        // Recherche de l'etudiant
         List<Etudiant> etudiant =
-            await etudiantRepository.FindByConditionAsync(
-                e => e.Id.Equals(idEtudiant));
+            await repositoryFactory.EtudiantRepository()
+                .FindByConditionAsync(e => e.Id.Equals(idEtudiant));
 
         if (etudiant is { Count: 0 })
         {
@@ -79,10 +80,10 @@ public class AddEtudiantDansParcoursUseCase(
                 idEtudiant.ToString());
         }
 
-        // On recherche le parcours
+        // Recherche du parcours
         List<Parcours> parcours =
-            await parcoursRepository.FindByConditionAsync(
-                p => p.Id.Equals(idParcours));
+            await repositoryFactory.ParcoursRepository()
+                .FindByConditionAsync(p => p.Id.Equals(idParcours));
 
         if (parcours is { Count: 0 })
         {
@@ -90,12 +91,13 @@ public class AddEtudiantDansParcoursUseCase(
                 idParcours.ToString());
         }
 
-        // On vérifie que l'étudiant n'est pas déjà inscrit
+        // Verification de l'inscription
         List<Etudiant> inscrit =
-            await etudiantRepository.FindByConditionAsync(
-                e => e.Id.Equals(idEtudiant)
-                     && e.ParcoursSuivi != null
-                     && e.ParcoursSuivi.Id.Equals(idParcours));
+            await repositoryFactory.EtudiantRepository()
+                .FindByConditionAsync(
+                    e => e.Id.Equals(idEtudiant)
+                         && e.ParcoursSuivi != null
+                         && e.ParcoursSuivi.Id.Equals(idParcours));
 
         if (inscrit is { Count: > 0 })
         {

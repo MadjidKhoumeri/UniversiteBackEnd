@@ -1,21 +1,17 @@
-
-using UniversiteDomain.DataAdapters;
+﻿using UniversiteDomain.DataAdapters.DataAdaptersFactory;
 using UniversiteDomain.Entities;
 using UniversiteDomain.Exceptions.ParcoursExceptions;
 
 namespace UniversiteDomain.UseCases.ParcoursUseCases.Create;
 
-public class CreateParcoursUseCase
+public class CreateParcoursUseCase(IRepositoryFactory repositoryFactory)
 {
-    private readonly IParcoursRepository _parcoursRepository;
-
-    public CreateParcoursUseCase(IParcoursRepository parcoursRepository)
-    {
-        _parcoursRepository = parcoursRepository;
-    }
-
     public async Task<Parcours> ExecuteAsync(Parcours parcours)
     {
+        ArgumentNullException.ThrowIfNull(parcours);
+        ArgumentNullException.ThrowIfNull(repositoryFactory);
+        ArgumentNullException.ThrowIfNull(repositoryFactory.ParcoursRepository());
+
         if (string.IsNullOrWhiteSpace(parcours.NomParcours))
         {
             throw new InvalidNomParcoursException(
@@ -29,9 +25,10 @@ public class CreateParcoursUseCase
         }
 
         var parcoursExistants =
-            await _parcoursRepository.FindByConditionAsync(
-                p => p.NomParcours == parcours.NomParcours
-                     && p.AnneeFormation == parcours.AnneeFormation);
+            await repositoryFactory.ParcoursRepository()
+                .FindByConditionAsync(
+                    p => p.NomParcours == parcours.NomParcours
+                         && p.AnneeFormation == parcours.AnneeFormation);
 
         if (parcoursExistants.Any())
         {
@@ -40,9 +37,10 @@ public class CreateParcoursUseCase
         }
 
         var parcoursCree =
-            await _parcoursRepository.CreateAsync(parcours);
+            await repositoryFactory.ParcoursRepository()
+                .CreateAsync(parcours);
 
-        await _parcoursRepository.SaveChangesAsync();
+        await repositoryFactory.SaveChangesAsync();
 
         return parcoursCree;
     }

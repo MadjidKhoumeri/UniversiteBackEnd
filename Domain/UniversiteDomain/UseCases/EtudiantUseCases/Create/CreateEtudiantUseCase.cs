@@ -1,13 +1,14 @@
-﻿using UniversiteDomain.DataAdapters;
+﻿using UniversiteDomain.DataAdapters.DataAdaptersFactory;
 using UniversiteDomain.Entities;
 using UniversiteDomain.Exceptions.EtudiantExceptions;
 using UniversiteDomain.Util;
 
 namespace UniversiteDomain.UseCases.EtudiantUseCases.Create;
 
-public class CreateEtudiantUseCase(IEtudiantRepository etudiantRepository)
+public class CreateEtudiantUseCase(IRepositoryFactory repositoryFactory)
 {
-    public async Task<Etudiant> ExecuteAsync(string numEtud, string nom, string prenom, string email)
+    public async Task<Etudiant> ExecuteAsync(
+        string numEtud, string nom, string prenom, string email)
     {
         var etudiant = new Etudiant
         {
@@ -24,45 +25,49 @@ public class CreateEtudiantUseCase(IEtudiantRepository etudiantRepository)
     {
         await CheckBusinessRules(etudiant);
 
-        Etudiant et = await etudiantRepository.CreateAsync(etudiant);
+        Etudiant et = await repositoryFactory.EtudiantRepository()
+            .CreateAsync(etudiant);
 
-        etudiantRepository.SaveChangesAsync().Wait();
+        await repositoryFactory.SaveChangesAsync();
 
         return et;
     }
 
-    
     private async Task CheckBusinessRules(Etudiant etudiant)
     {
         ArgumentNullException.ThrowIfNull(etudiant);
         ArgumentNullException.ThrowIfNull(etudiant.NumEtud);
         ArgumentNullException.ThrowIfNull(etudiant.Email);
-        ArgumentNullException.ThrowIfNull(etudiantRepository);
+        ArgumentNullException.ThrowIfNull(repositoryFactory);
+        ArgumentNullException.ThrowIfNull(repositoryFactory.EtudiantRepository());
 
-        // Vérifier si le numéro étudiant existe déjà
-        List<Etudiant> existe = await etudiantRepository.FindByConditionAsync(
-            e => e.NumEtud.Equals(etudiant.NumEtud));
+        // Verification du numero etudiant
+        List<Etudiant> existe =
+            await repositoryFactory.EtudiantRepository()
+                .FindByConditionAsync(
+                    e => e.NumEtud.Equals(etudiant.NumEtud));
 
         if (existe is { Count: > 0 })
             throw new DuplicateNumEtudException(
                 etudiant.NumEtud + " - ce numéro d'étudiant est déjà affecté à un étudiant");
 
-        // Vérifier le format de l'email
+        // Verification du format de l'email
         if (!CheckEmail.IsValidEmail(etudiant.Email))
-            throw new InvalidEmailException(etudiant.Email + " - Email mal formé");
+            throw new InvalidEmailException(
+                etudiant.Email + " - Email mal formé");
 
-        // Vérifier si l'email est déjà utilisé
-        existe = await etudiantRepository.FindByConditionAsync(
-            e => e.Email.Equals(etudiant.Email));
+        // Verification de l'unicite de l'email
+        existe = await repositoryFactory.EtudiantRepository()
+            .FindByConditionAsync(
+                e => e.Email.Equals(etudiant.Email));
 
         if (existe is { Count: > 0 })
             throw new DuplicateEmailException(
                 etudiant.Email + " est déjà affecté à un étudiant");
 
-        // Vérifier la longueur du nom
+        // Verification de la longueur du nom
         if (etudiant.Nom.Length < 3)
             throw new InvalidNomEtudiantException(
                 etudiant.Nom + " incorrect - Le nom d'un étudiant doit contenir plus de 3 caractères");
     }
-
 }

@@ -2,6 +2,7 @@
 using System.Linq.Expressions;
 using Moq;
 using UniversiteDomain.DataAdapters;
+using UniversiteDomain.DataAdapters.DataAdaptersFactory;
 using UniversiteDomain.Entities;
 using UniversiteDomain.UseCases.ParcoursUseCases.Create;
 using UniversiteDomain.UseCases.ParcoursUseCases.EtudiantDansParcours;
@@ -23,11 +24,11 @@ public class ParcoursUnitTest
             AnneeFormation = anneeFormation
         };
 
-        var mock = new Mock<IParcoursRepository>();
+        var mockParcours = new Mock<IParcoursRepository>();
 
         var reponseFindByCondition = new List<Parcours>();
 
-        mock.Setup(repo => repo.FindByConditionAsync(
+        mockParcours.Setup(repo => repo.FindByConditionAsync(
                 It.IsAny<Expression<Func<Parcours, bool>>>()))
             .ReturnsAsync(reponseFindByCondition);
 
@@ -38,13 +39,23 @@ public class ParcoursUnitTest
             AnneeFormation = anneeFormation
         };
 
-        mock.Setup(repo => repo.CreateAsync(parcoursSansId))
+        mockParcours.Setup(repo => repo.CreateAsync(parcoursSansId))
             .ReturnsAsync(parcoursCree);
 
-        var fauxParcoursRepository = mock.Object;
+        // Creation de la fausse factory
+        var mockFactory = new Mock<IRepositoryFactory>();
 
+        mockFactory
+            .Setup(factory => factory.ParcoursRepository())
+            .Returns(mockParcours.Object);
+
+        mockFactory
+            .Setup(factory => factory.SaveChangesAsync())
+            .Returns(Task.CompletedTask);
+
+        // Injection de la factory dans le use case
         CreateParcoursUseCase useCase =
-            new CreateParcoursUseCase(fauxParcoursRepository);
+            new CreateParcoursUseCase(mockFactory.Object);
 
         var parcoursTeste =
             await useCase.ExecuteAsync(parcoursSansId);
@@ -57,6 +68,10 @@ public class ParcoursUnitTest
 
         Assert.That(parcoursTeste.AnneeFormation,
             Is.EqualTo(parcoursCree.AnneeFormation));
+
+        mockFactory.Verify(
+            factory => factory.SaveChangesAsync(),
+            Times.Once);
     }
 
     [Test]
@@ -81,7 +96,7 @@ public class ParcoursUnitTest
             AnneeFormation = 1
         };
 
-        // Initialisation des fausses datasources
+        // Initialisation des faux repositories
         var mockEtudiant = new Mock<IEtudiantRepository>();
         var mockParcours = new Mock<IParcoursRepository>();
 
@@ -118,11 +133,20 @@ public class ParcoursUnitTest
                 idParcours, idEtudiant))
             .ReturnsAsync(parcoursFinal);
 
-        // Creation du use case avec les mocks
+        // Creation de la fausse factory
+        var mockFactory = new Mock<IRepositoryFactory>();
+
+        mockFactory
+            .Setup(factory => factory.EtudiantRepository())
+            .Returns(mockEtudiant.Object);
+
+        mockFactory
+            .Setup(factory => factory.ParcoursRepository())
+            .Returns(mockParcours.Object);
+
+        // Injection de la factory dans le use case
         AddEtudiantDansParcoursUseCase useCase =
-            new AddEtudiantDansParcoursUseCase(
-                mockEtudiant.Object,
-                mockParcours.Object);
+            new AddEtudiantDansParcoursUseCase(mockFactory.Object);
 
         // Appel du use case
         var parcoursTest =
