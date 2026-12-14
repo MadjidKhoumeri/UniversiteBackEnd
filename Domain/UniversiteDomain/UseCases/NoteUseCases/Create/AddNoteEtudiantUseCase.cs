@@ -22,7 +22,6 @@ public class AddNoteEtudiantUseCase(
     public async Task<Note> ExecuteAsync(
         long idEtudiant, long idUe, float valeur)
     {
-        // Verification des parametres
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(idEtudiant);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(idUe);
 
@@ -34,14 +33,12 @@ public class AddNoteEtudiantUseCase(
         ArgumentNullException.ThrowIfNull(
             repositoryFactory.NoteRepository());
 
-        // Regle 1 : la note doit etre comprise entre 0 et 20
         if (float.IsNaN(valeur) || valeur < 0 || valeur > 20)
         {
             throw new InvalidNoteException(
                 "La note doit etre comprise entre 0 et 20.");
         }
 
-        // Recherche de l'etudiant
         List<Etudiant> etudiants =
             await repositoryFactory.EtudiantRepository()
                 .FindByConditionAsync(
@@ -55,7 +52,6 @@ public class AddNoteEtudiantUseCase(
 
         Etudiant etudiant = etudiants[0];
 
-        // Recherche de l'UE
         List<Ue> ues =
             await repositoryFactory.UeRepository()
                 .FindByConditionAsync(
@@ -69,7 +65,6 @@ public class AddNoteEtudiantUseCase(
 
         Ue ue = ues[0];
 
-        // Regle 2 : l'UE doit appartenir au parcours suivi
         if (etudiant.ParcoursSuivi?.UesEnseignees?
                 .Any(u => u.Id.Equals(idUe)) != true)
         {
@@ -77,7 +72,6 @@ public class AddNoteEtudiantUseCase(
                 "Cette UE n'appartient pas au parcours de l'etudiant.");
         }
 
-        // Regle 3 : une seule note par etudiant et par UE
         Note? noteExistante =
             await repositoryFactory.NoteRepository()
                 .FindByEtudiantAndUeAsync(idEtudiant, idUe);
@@ -88,9 +82,10 @@ public class AddNoteEtudiantUseCase(
                 "Cet etudiant possede deja une note dans cette UE.");
         }
 
-        // Creation de la note
         Note note = new Note
         {
+            EtudiantId = etudiant.Id,
+            UeId = ue.Id,
             Valeur = valeur,
             Etudiant = etudiant,
             Ue = ue

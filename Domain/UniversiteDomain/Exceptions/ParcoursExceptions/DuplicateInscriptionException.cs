@@ -1,4 +1,5 @@
-﻿namespace UniversiteDomain.Exceptions.ParcoursExceptions;
+
+namespace UniversiteDomain.Exceptions.ParcoursExceptions;
 
 public class DuplicateInscriptionException : Exception
 {

@@ -15,8 +15,8 @@ public class Etudiant
     // OneToMany : parcours suivi par l'etudiant
     public Parcours? ParcoursSuivi { get; set; } = null;
 
-    // Notes obtenues par l'etudiant
-    public List<Note> Notes { get; set; } = new();
+    // OneToMany : notes obtenues par l'etudiant
+    public List<Note> NotesObtenues { get; set; } = new();
 
     public override string ToString()
     {
